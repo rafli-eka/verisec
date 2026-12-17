@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}Report #{{ report.id }} — VeriSec{% endblock %}
+
+{% block content %}
+{% set pass_count = report.findings | selectattr('status', 'equalto', 'PASS') | list | length %}
+{% set warn_count = report.findings | selectattr('status', 'equalto', 'WARN') | list | length %}
+{% set fail_count = report.findings | selectattr('status', 'equalto', 'FAIL') | list | length %}
+{% set info_count = report.findings | selectattr('status', 'equalto', 'INFO') | list | length %}
+
+<div class="space-y-7">
+
+    <!-- Top Action Bar -->
+    <div class="no-print flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass-panel text-xs font-bold text-cyan-400 hover:border-cyan-400 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span data-i18n="back_home">Kembali ke Beranda</span>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ url_for('compare_reports', base_id=report.id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 text-xs font-bold transition">
+                <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+                <span data-i18n="compare_btn">Bandingkan</span>
+            </a>
+
+            <!-- Scan Ulang (mempertahankan status Private & menyertakan CSRF + Consent) -->
+            <form action="{{ url_for('scan') }}" method="POST" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="target_url" value="{{ report.target_url }}">
+                <input type="hidden" name="consent_agree" value="on">
+                {% if report.is_private %}
+                <input type="hidden" name="is_private" value="on">
+                {% endif %}
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60 text-xs font-bold transition cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="rescan_btn">Scan Ulang</span>
+                </button>
+            </form>
+
+            <a href="{{ url_for('export_report', report_id=report.id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/60 text-xs font-bold transition">
+                <i data-lucide="file-json" class="w-3.5 h-3.5"></i> JSON
+            </a>
+
+            <a href="{{ url_for('export_report_csv', report_id=report.id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-950/60 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-900/60 text-xs font-bold transition">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i> CSV
+            </a>
+
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-fuchsia-950/60 border border-fuchsia-500/40 text-fuchsia-300 hover:bg-fuchsia-900/60 text-xs font-bold transition cursor-pointer">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span data-i18n="print_pdf">Cetak / PDF</span>
+            </button>
+
+            <!-- Tombol Hapus hanya muncul pada laporan milik sesi browser ini -->
+            {% if report.owner_id == current_owner_id %}
+            <form action="{{ url_for('remove_report', report_id=report.id) }}" method="POST" onsubmit="return confirm('Hapus laporan #{{ report.id }} secara permanen?');" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60 text-xs font-bold transition cursor-pointer" title="Hapus Laporan">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline" data-i18n="delete_btn">Hapus</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Hero HUD Score & Target Info -->
+    <section class="glass-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-400 via-emerald-400 to-fuchsia-500"></div>
+
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="space-y-3 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                        <span>VERISEC AUDIT #{{ report.id }}</span>
+                    </span>
+                    {% if report.is_private %}
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-fuchsia-950/80 border border-fuchsia-500/40 text-fuchsia-300 text-xs font-bold">
+                        <i data-lucide="lock" class="w-3 h-3"></i> PRIVATE SCAN
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="font-cyber text-xl sm:text-3xl font-black text-white break-all">
+                    {{ report.target_url }}
+                </h1>
+
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">
+                        HTTP: <strong class="text-emerald-400">{{ report.status_code }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">
+                        TIME: <strong class="text-cyan-300">{{ report.scanned_at }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700">
+                        CHECKS: <strong class="text-fuchsia-300">{{ report.findings | length }} VECTORS</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Circular SVG Score Gauge & Grade Box -->
+            <div class="flex items-center gap-5 bg-black/70 p-4 sm:p-5 rounded-2xl border border-slate-800 self-stretch lg:self-auto justify-center">
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="42" stroke="#1e293b" stroke-width="10" fill="transparent" />
+                        <circle cx="50" cy="50" r="42"
+                            stroke="{% if report.score >= 85 %}#10b981{% elif report.score >= 55 %}#f59e0b{% else %}#f43f5e{% endif %}"
+                            stroke-width="10"
+                            stroke-dasharray="264"
+                            stroke-dashoffset="{{ (264 - (264 * report.score / 100)) | round(2) }}"
+                            stroke-linecap="round"
+                            fill="transparent" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="font-cyber text-2xl font-black text-white">{{ report.score }}</span>
+                        <span class="text-[10px] text-slate-400">SCORE</span>
+                    </div>
+                </div>
+
+                <div class="text-center space-y-1">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-widest">GRADE</div>
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-cyber text-4xl sm:text-5xl font-black glitch-grade
+                        {% if report.grade == 'A' %}bg-emerald-950/80 text-emerald-400 border-2 border-emerald-400
+                        {% elif report.grade in ['B', 'C'] %}bg-amber-950/80 text-amber-400 border-2 border-amber-400
+                        {% else %}bg-rose-950/80 text-rose-400 border-2 border-rose-500{% endif %}">
+                        {{ report.grade }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plain-Language Verdict Banner -->
+        <div class="mt-6 p-4 rounded-xl border flex items-start gap-3.5
+            {% if report.grade == 'A' %}bg-emerald-950/35 border-emerald-500/40 text-emerald-200
+            {% elif report.grade in ['B', 'C'] %}bg-amber-950/35 border-amber-500/40 text-amber-200
+            {% else %}bg-rose-950/35 border-rose-500/40 text-rose-200{% endif %}">
+            <i data-lucide="{% if report.grade == 'A' %}shield-check{% elif report.grade in ['B', 'C'] %}shield-alert{% else %}shield-x{% endif %}" class="w-6 h-6 shrink-0 mt-0.5"></i>
+            <div class="space-y-1 text-xs sm:text-sm">
+                <div class="font-bold uppercase tracking-wider text-[11px]" data-i18n="verdict_title">Kesimpulan Mudah Dipahami</div>
+                <p class="leading-relaxed">
+                    {% if report.grade == 'A' %}
+                        <strong>Kondisi Sangat Aman:</strong> Website ini sudah menerapkan sebagian besar lapisan pelindung standar (HTTPS, pengaman browser, keamanan sesi, dan proteksi domain). Risiko celah konfigurasi dasar tergolong rendah.
+                    {% elif report.grade == 'B' %}
+                        <strong>Kondisi Baik:</strong> Perlindungan utama sudah aktif, namun masih ada {{ warn_count + fail_count }} pengaturan tambahan yang sebaiknya dilengkapi agar semakin tangguh menahan serangan web maupun pemalsuan email.
+                    {% elif report.grade == 'C' %}
+                        <strong>Perlu Perbaikan:</strong> Website dapat diakses normal, tetapi beberapa pelindung penting belum terpasang atau masih longgar. Ikuti rekomendasi pada kartu berlabel <strong>WARN / FAIL</strong> di bawah.
+                    {% else %}
+                        <strong>Risiko Tinggi:</strong> Banyak pengaman dasar (seperti HTTPS, CSP, atau HSTS) yang belum aktif. Segera lakukan perbaikan prioritas sebelum menerima data sensitif dari pengunjung.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filter Bar & Mode Penjelasan (Awam vs Teknis) -->
+    <section class="space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-cyber text-sm sm:text-base tracking-wider text-white flex items-center gap-2">
+                    <i data-lucide="grid" class="w-4 h-4 text-emerald-400"></i>
+                    VULNERABILITY &amp; HARDENING MATRIX
+                </h2>
+
+                <!-- Toggle Mode Penjelasan -->
+                <div class="no-print inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px]">
+                    <button type="button" onclick="setDescMode('simple', this)" class="mode-btn px-2.5 py-1 rounded-md bg-emerald-500 text-black font-bold transition cursor-pointer" data-i18n="mode_easy">Bahasa Awam</button>
+                    <button type="button" onclick="setDescMode('tech', this)" class="mode-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer" data-i18n="mode_tech">Teknis IT</button>
+                </div>
+            </div>
+
+            <!-- Filter Status Buttons -->
+            <div class="no-print flex flex-wrap gap-2 text-xs">
+                <button type="button" onclick="filterCards('ALL', this)" class="filter-btn px-3 py-1.5 rounded-lg bg-cyan-500 text-black font-bold border border-cyan-400 transition cursor-pointer">
+                    ALL ({{ report.findings | length }})
+                </button>
+                <button type="button" onclick="filterCards('PASS', this)" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-950 transition cursor-pointer">
+                    PASS ({{ pass_count }})
+                </button>
+                <button type="button" onclick="filterCards('WARN', this)" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 border border-amber-500/30 hover:bg-amber-950 transition cursor-pointer">
+                    WARN ({{ warn_count }})
+                </button>
+                <button type="button" onclick="filterCards('FAIL', this)" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-rose-400 border border-rose-500/30 hover:bg-rose-950 transition cursor-pointer">
+                    FAIL ({{ fail_count }})
+                </button>
+                <button type="button" onclick="filterCards('INFO', this)" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-900 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-950 transition cursor-pointer">
+                    INFO ({{ info_count }})
+                </button>
+            </div>
+        </div>
+
+        <!-- Findings Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="findingsGrid">
+            {% for item in report.findings %}
+            {% set sev = item.get('severity') %}
+            {% set owasp = item.get('owasp') %}
+            <div data-status="{{ item.status }}" class="finding-card glass-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4 border-t-4 transition hover:-translate-y-0.5
+                {% if item.status == 'PASS' %}border-t-emerald-400
+                {% elif item.status == 'WARN' %}border-t-amber-400
+                {% elif item.status == 'FAIL' %}border-t-rose-500
+                {% else %}border-t-cyan-400{% endif %}">
+
+                <div class="space-y-3">
+                    <!-- Title & Status Badge -->
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-cyber text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="{% if item.status == 'PASS' %}check-circle-2{% elif item.status == 'WARN' %}alert-triangle{% elif item.status == 'FAIL' %}x-octagon{% else %}info{% endif %}"
+                               class="w-4 h-4 shrink-0 {% if item.status == 'PASS' %}text-emerald-400{% elif item.status == 'WARN' %}text-amber-400{% elif item.status == 'FAIL' %}text-rose-400{% else %}text-cyan-400{% endif %}"></i>
+                            <span>{{ item.check }}</span>
+                        </h3>
+                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold tracking-wider shrink-0
+                            {% if item.status == 'PASS' %}bg-emerald-500/15 text-emerald-400 border border-emerald-500/40
+                            {% elif item.status == 'WARN' %}bg-amber-500/15 text-amber-400 border border-amber-500/40
+                            {% elif item.status == 'FAIL' %}bg-rose-500/15 text-rose-400 border border-rose-500/40
+                            {% else %}bg-cyan-500/15 text-cyan-300 border border-cyan-500/40{% endif %}">
+                            {{ item.status }}
+                        </span>
+                    </div>
+
+                    <!-- Severity & OWASP Badges (aman untuk data riwayat lama) -->
+                    {% if sev or owasp %}
+                    <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                        {% if sev %}
+                        <span class="px-2 py-0.5 rounded border
+                            {% if sev in ['CRITICAL', 'HIGH'] %}bg-rose-950/70 border-rose-500/40 text-rose-300
+                            {% elif sev == 'MEDIUM' %}bg-amber-950/70 border-amber-500/40 text-amber-300
+                            {% elif sev == 'LOW' %}bg-cyan-950/70 border-cyan-500/40 text-cyan-300
+                            {% elif sev == 'PASS' %}bg-emerald-950/70 border-emerald-500/40 text-emerald-300
+                            {% else %}bg-slate-900 border-slate-700 text-slate-300{% endif %}">
+                            RISK: <strong>{{ sev }}</strong>
+                        </span>
+                        {% endif %}
+                        {% if owasp %}
+                        <span class="px-2 py-0.5 rounded bg-fuchsia-950/50 border border-fuchsia-500/30 text-fuchsia-300">
+                            {{ owasp }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Penjelasan Bahasa Awam vs Teknis -->
+                    <p class="desc-simple text-xs text-slate-200 leading-relaxed">{{ item.get('simple_desc', item.desc) }}</p>
+                    <p class="desc-tech hidden text-xs text-slate-300 leading-relaxed">{{ item.desc }}</p>
+
+                    <!-- Detected Value Box -->
+                    <div class="p-3 rounded-xl bg-black/90 border border-slate-800 text-xs font-mono break-all">
+                        <span class="text-slate-500 block text-[10px] uppercase mb-1">Detected Telemetry Value:</span>
+                        <span class="text-cyan-300">{{ item.value }}</span>
+                    </div>
+                </div>
+
+                <!-- Remediation Footer -->
+                <div class="remediation-box pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                    <div class="text-xs text-emerald-300/90 flex-1">
+                        <span class="text-slate-500 block text-[10px] uppercase">Rekomendasi Perbaikan:</span>
+                        <span class="fix-text">{{ item.fix }}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="copyFix(this)"
+                        class="no-print px-3 py-2 rounded-lg bg-slate-900 hover:bg-cyan-950 text-cyan-400 border border-cyan-500/30 text-[11px] font-bold shrink-0 transition cursor-pointer inline-flex items-center gap-1"
+                    >
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> COPY
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Empty Filter Notice -->
+        <div id="emptyFilterMsg" class="hidden glass-panel rounded-xl p-8 text-center text-slate-400 text-xs">
+            Tidak ada temuan dengan status ini pada laporan audit.
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function setDescMode(mode, clickedBtn) {
+        document.querySelectorAll(".mode-btn").forEach((btn) => {
+            btn.classList.remove("bg-emerald-500", "text-black", "font-bold");
+            btn.classList.add("text-slate-400");
+        });
+        clickedBtn.classList.remove("text-slate-400");
+        clickedBtn.classList.add("bg-emerald-500", "text-black", "font-bold");
+
+        document.querySelectorAll(".desc-simple").forEach((el) => el.classList.toggle("hidden", mode !== "simple"));
+        document.querySelectorAll(".desc-tech").forEach((el) => el.classList.toggle("hidden", mode !== "tech"));
+    }
+
+    function filterCards(status, clickedBtn) {
+        const cards = document.querySelectorAll(".finding-card");
+        const buttons = document.querySelectorAll(".filter-btn");
+        const emptyMsg = document.getElementById("emptyFilterMsg");
+
+        buttons.forEach((btn) => {
+            btn.classList.remove("bg-cyan-500", "text-black", "font-bold");
+            btn.classList.add("bg-slate-900");
+        });
+        clickedBtn.classList.remove("bg-slate-900");
+        clickedBtn.classList.add("bg-cyan-500", "text-black", "font-bold");
+
+        let visible = 0;
+        cards.forEach((card) => {
+            const match = status === "ALL" || card.getAttribute("data-status") === status;
+            card.classList.toggle("hidden", !match);
+            if (match) visible++;
+        });
+        emptyMsg.classList.toggle("hidden", visible > 0);
+    }
+
+    function copyFix(btn) {
+        const text = btn.closest(".remediation-box").querySelector(".fix-text").textContent.trim();
+        const originalHTML = btn.innerHTML;
+
+        const markCopied = () => {
+            btn.textContent = "COPIED ✓";
+            btn.classList.add("bg-emerald-500", "text-black");
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.classList.remove("bg-emerald-500", "text-black");
+            }, 1500);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied);
+        } else {
+            const temp = document.createElement("textarea");
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            markCopied();
+        }
+    }
+</script>
+{% endblock %}

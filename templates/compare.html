@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Compare Audit — VeriSec{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="no-print flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass-panel text-xs font-bold text-cyan-400 hover:border-cyan-400 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span data-i18n="back_home">Kembali ke Beranda</span>
+        </a>
+        {% if before_report and after_report %}
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-fuchsia-950/60 border border-fuchsia-500/40 text-fuchsia-300 hover:bg-fuchsia-900/60 text-xs font-bold transition cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span data-i18n="print_pdf">Cetak / PDF</span>
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Selector Form -->
+    <section class="no-print glass-panel rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-emerald-400"></div>
+
+        <div class="mb-5">
+            <h1 class="font-cyber text-xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                <i data-lucide="git-compare" class="w-6 h-6 text-fuchsia-400"></i>
+                AUDIT DIFF // BEFORE VS AFTER
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">Pilih dua laporan audit untuk melihat peningkatan atau penurunan skor keamanan.</p>
+        </div>
+
+        <form action="{{ url_for('compare_reports') }}" method="GET" class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-end">
+            <div class="lg:col-span-4 space-y-1.5">
+                <label for="base_id" class="text-[11px] uppercase tracking-wider text-cyan-400 font-bold">Baseline (Before)</label>
+                <select name="base_id" id="base_id" required class="w-full px-3.5 py-3 rounded-xl bg-black/85 border border-cyan-500/30 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                    <option value="">-- Pilih Laporan Awal --</option>
+                    {% for r in reports %}
+                    <option value="{{ r.id }}" {% if base_id == r.id %}selected{% endif %}>
+                        #{{ r.id }} | {{ r.target_url }} ({{ r.score }}% - {{ r.grade }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="lg:col-span-1 flex justify-center">
+                <button type="button" onclick="swapReports()" title="Tukar Before & After" class="w-full lg:w-11 h-11 rounded-xl bg-slate-900 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-400 text-cyan-300 flex items-center justify-center transition cursor-pointer">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="lg:col-span-4 space-y-1.5">
+                <label for="target_id" class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Target (After)</label>
+                <select name="target_id" id="target_id" required class="w-full px-3.5 py-3 rounded-xl bg-black/85 border border-emerald-500/30 text-xs text-slate-200 focus:outline-none focus:border-emerald-400">
+                    <option value="">-- Pilih Laporan Terbaru --</option>
+                    {% for r in reports %}
+                    <option value="{{ r.id }}" {% if target_id == r.id %}selected{% endif %}>
+                        #{{ r.id }} | {{ r.target_url }} ({{ r.score }}% - {{ r.grade }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="lg:col-span-2">
+                <button type="submit" class="btn-cyber w-full py-3 rounded-xl font-cyber font-black text-black text-xs tracking-wider cursor-pointer hover:scale-[1.02] transition">
+                    COMPARE ⚡
+                </button>
+            </div>
+        </form>
+    </section>
+
+    {% if before_report and after_report %}
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="glass-panel rounded-2xl p-5 border-t-4 border-t-cyan-400 space-y-2">
+            <span class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">BEFORE // #{{ before_report.id }}</span>
+            <div class="text-sm font-bold text-white truncate">{{ before_report.target_url }}</div>
+            <div class="text-[11px] text-slate-400">{{ before_report.scanned_at }}</div>
+            <div class="flex items-baseline gap-3 pt-2">
+                <span class="font-cyber text-3xl font-black text-white">{{ before_report.score }}%</span>
+                <span class="px-2.5 py-0.5 rounded font-cyber text-xs font-bold bg-slate-900 border border-slate-700 text-cyan-300">GRADE {{ before_report.grade }}</span>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5 border-t-4 {% if score_delta > 0 %}border-t-emerald-400{% elif score_delta < 0 %}border-t-rose-500{% else %}border-t-slate-500{% endif %} flex flex-col justify-center items-center text-center space-y-2">
+            <span class="text-[10px] uppercase tracking-widest text-slate-400">NET SECURITY DELTA</span>
+            <div class="font-cyber text-5xl font-black {% if score_delta > 0 %}text-emerald-400{% elif score_delta < 0 %}text-rose-400{% else %}text-slate-300{% endif %}">
+                {% if score_delta > 0 %}+{{ score_delta }}{% else %}{{ score_delta }}{% endif %}
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full border {% if score_delta > 0 %}bg-emerald-500/15 text-emerald-300 border-emerald-500/40{% elif score_delta < 0 %}bg-rose-500/15 text-rose-300 border-rose-500/40{% else %}bg-slate-800 text-slate-300 border-slate-700{% endif %}">
+                {% if score_delta > 0 %}KEAMANAN MENINGKAT{% elif score_delta < 0 %}TERDETEKSI REGRESI{% else %}SKOR TETAP SAMA{% endif %}
+            </span>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5 border-t-4 border-t-emerald-400 space-y-2">
+            <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold">AFTER // #{{ after_report.id }}</span>
+            <div class="text-sm font-bold text-white truncate">{{ after_report.target_url }}</div>
+            <div class="text-[11px] text-slate-400">{{ after_report.scanned_at }}</div>
+            <div class="flex items-baseline gap-3 pt-2">
+                <span class="font-cyber text-3xl font-black text-white">{{ after_report.score }}%</span>
+                <span class="px-2.5 py-0.5 rounded font-cyber text-xs font-bold bg-slate-900 border border-slate-700 text-emerald-300">GRADE {{ after_report.grade }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="space-y-4">
+        <div class="no-print flex flex-wrap gap-2 text-xs">
+            <button onclick="filterDiff('ALL', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-cyan-500 text-black font-bold border border-cyan-400 cursor-pointer">ALL ({{ comparison_items | length }})</button>
+            <button onclick="filterDiff('IMPROVED', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-400 border border-emerald-500/30 cursor-pointer">IMPROVED ({{ summary.IMPROVED }})</button>
+            <button onclick="filterDiff('REGRESSED', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-rose-400 border border-rose-500/30 cursor-pointer">REGRESSED ({{ summary.REGRESSED }})</button>
+            <button onclick="filterDiff('CHANGED', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 border border-amber-500/30 cursor-pointer">CHANGED ({{ summary.CHANGED }})</button>
+            <button onclick="filterDiff('NEW', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-fuchsia-400 border border-fuchsia-500/30 cursor-pointer">NEW ({{ summary.NEW }})</button>
+            <button onclick="filterDiff('UNCHANGED', this)" class="diff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-slate-400 border border-slate-700 cursor-pointer">UNCHANGED ({{ summary.UNCHANGED }})</button>
+        </div>
+
+        <div class="space-y-4">
+            {% for item in comparison_items %}
+            <div data-delta="{{ item.delta }}" class="diff-row glass-panel rounded-2xl p-5 border-l-4
+                {% if item.delta == 'IMPROVED' %}border-l-emerald-400
+                {% elif item.delta == 'REGRESSED' %}border-l-rose-500
+                {% elif item.delta == 'CHANGED' %}border-l-amber-400
+                {% elif item.delta == 'NEW' %}border-l-fuchsia-400
+                {% else %}border-l-slate-600{% endif %}">
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 class="font-cyber text-sm font-bold text-white">{{ item.check }}</h3>
+                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold border
+                        {% if item.delta == 'IMPROVED' %}bg-emerald-500/15 text-emerald-300 border-emerald-500/40
+                        {% elif item.delta == 'REGRESSED' %}bg-rose-500/15 text-rose-300 border-rose-500/40
+                        {% elif item.delta == 'CHANGED' %}bg-amber-500/15 text-amber-300 border-amber-500/40
+                        {% elif item.delta == 'NEW' %}bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/40
+                        {% else %}bg-slate-800 text-slate-400 border-slate-700{% endif %}">
+                        {{ item.delta }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-black/80 border border-slate-800">
+                        <div class="text-[10px] text-cyan-400 font-bold mb-1">BEFORE ({{ item.before.status if item.before else 'N/A' }})</div>
+                        <div class="text-slate-300 break-all">{{ item.before.value if item.before else 'Tidak diperiksa pada versi lama.' }}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-black/80 border border-slate-800">
+                        <div class="text-[10px] text-emerald-400 font-bold mb-1">AFTER ({{ item.after.status if item.after else 'N/A' }})</div>
+                        <div class="text-cyan-200 break-all">{{ item.after.value if item.after else 'Tidak diperiksa.' }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <section class="glass-panel rounded-2xl p-10 text-center space-y-2">
+        <i data-lucide="scale" class="w-10 h-10 mx-auto text-fuchsia-400"></i>
+        <h2 class="font-cyber text-sm text-white">SIAP MEMBANDINGKAN LAPORAN</h2>
+        <p class="text-xs text-slate-400">Pilih dua laporan di atas lalu klik <strong>COMPARE</strong> untuk melihat perubahannya.</p>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function swapReports() {
+        const b = document.getElementById("base_id");
+        const t = document.getElementById("target_id");
+        const temp = b.value;
+        b.value = t.value;
+        t.value = temp;
+    }
+
+    function filterDiff(delta, clickedBtn) {
+        document.querySelectorAll(".diff-btn").forEach((btn) => {
+            btn.classList.remove("bg-cyan-500", "text-black", "font-bold");
+            btn.classList.add("bg-slate-900");
+        });
+        clickedBtn.classList.remove("bg-slate-900");
+        clickedBtn.classList.add("bg-cyan-500", "text-black", "font-bold");
+
+        document.querySelectorAll(".diff-row").forEach((row) => {
+            row.classList.toggle("hidden", delta !== "ALL" && row.getAttribute("data-delta") !== delta);
+        });
+    }
+</script>
+{% endblock %}

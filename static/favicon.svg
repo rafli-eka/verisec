@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="verisecGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f3ff" />
+      <stop offset="55%" stop-color="#00ff9d" />
+      <stop offset="100%" stop-color="#ff00ea" />
+    </linearGradient>
+    <linearGradient id="vStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f3ff" />
+      <stop offset="100%" stop-color="#00ff9d" />
+    </linearGradient>
+  </defs>
+  
+  <rect width="64" height="64" rx="14" fill="#030712" />
+  
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="url(#verisecGrad)" stroke-opacity="0.35" stroke-width="1.5" />
+  
+  <path d="M32 9 L51 17 V32 C51 44.5 42 53 32 56.5 C22 53 13 44.5 13 32 V17 Z" fill="#071224" stroke="url(#verisecGrad)" stroke-width="3.5" stroke-linejoin="round" />
+  
+  <path d="M22.5 24 L31.5 42.5 L42.5 21.5" fill="none" stroke="url(#vStroke)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  
+  <circle cx="43.5" cy="20.5" r="2.3" fill="#ff00ea" />
+</svg>
