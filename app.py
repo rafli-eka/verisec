@@ -16,7 +16,12 @@ from db import (
 )
 from scanner import run_security_audit
 
-app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static")
+)
 
 is_debug = os.environ.get("FLASK_DEBUG", "1") == "1"
 app.secret_key = os.environ.get("SECRET_KEY", "verisec_audit_secret_key_dev")
@@ -152,8 +157,11 @@ def build_comparison(before_report, after_report):
 
 @app.errorhandler(404)
 def not_found_handler(e):
-    flash("Halaman yang diminta tidak ditemukan.", "error")
-    return redirect(url_for("index"))
+    return (
+        "<h2>404 - Halaman Tidak Ditemukan</h2>"
+        "<p>Alamat yang diminta tidak tersedia di VeriSec.</p>"
+        "<a href='/'>Kembali ke Beranda</a>"
+    ), 404
 
 
 @app.errorhandler(429)
@@ -165,8 +173,11 @@ def ratelimit_handler(e):
 
 @app.errorhandler(500)
 def server_error_handler(e):
-    flash("Terjadi gangguan internal server. Silakan coba beberapa saat lagi.", "error")
-    return redirect(url_for("index"))
+    return (
+        "<h2>500 - Gangguan Internal Server</h2>"
+        "<p>Terjadi kendala saat memproses permintaan. Silakan coba lagi.</p>"
+        "<a href='/'>Kembali ke Beranda</a>"
+    ), 500
 
 
 @app.route("/favicon.ico")
