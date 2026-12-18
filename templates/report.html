@@ -22,7 +22,7 @@
                 <span data-i18n="compare_btn">Bandingkan</span>
             </a>
 
-            <!-- Scan Ulang (mempertahankan status Private & menyertakan CSRF + Consent) -->
+            <!-- Scan Ulang -->
             <form action="{{ url_for('scan') }}" method="POST" class="inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="target_url" value="{{ report.target_url }}">
@@ -49,7 +49,6 @@
                 <span data-i18n="print_pdf">Cetak / PDF</span>
             </button>
 
-            <!-- Tombol Hapus hanya muncul pada laporan milik sesi browser ini -->
             {% if report.owner_id == current_owner_id %}
             <form action="{{ url_for('remove_report', report_id=report.id) }}" method="POST" onsubmit="return confirm('Hapus laporan #{{ report.id }} secara permanen?');" class="inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -72,6 +71,9 @@
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs">
                         <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
                         <span>VERISEC AUDIT #{{ report.id }}</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded bg-emerald-950/70 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
+                        ENGINE v{{ app_version }}
                     </span>
                     {% if report.is_private %}
                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-fuchsia-950/80 border border-fuchsia-500/40 text-fuchsia-300 text-xs font-bold">
@@ -215,7 +217,7 @@
                         </span>
                     </div>
 
-                    <!-- Severity & OWASP Badges (aman untuk data riwayat lama) -->
+                    <!-- Severity & OWASP Badges -->
                     {% if sev or owasp %}
                     <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono">
                         {% if sev %}
@@ -269,6 +271,20 @@
         <div id="emptyFilterMsg" class="hidden glass-panel rounded-xl p-8 text-center text-slate-400 text-xs">
             Tidak ada temuan dengan status ini pada laporan audit.
         </div>
+    </section>
+
+    <!-- Methodology Accountability Strip -->
+    <section class="glass-panel rounded-xl p-4 border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="flex items-start gap-2.5 text-slate-300">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span>
+                Laporan ini dihasilkan menggunakan <strong class="text-white">VeriSec Engine v{{ app_version }}</strong> dengan metode <em>Passive Security Auditing</em> berbasis standar <strong class="text-cyan-300">OWASP WSTG v4.2, OWASP Top 10:2021, NIST SP 800-115, W3C, &amp; IETF RFC</strong>.
+            </span>
+        </div>
+        <a href="{{ url_for('updates.updates_and_methodology', tab='methodology') }}"
+           class="no-print shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/60 font-bold transition">
+            Lihat Metodologi &rarr;
+        </a>
     </section>
 
 </div>

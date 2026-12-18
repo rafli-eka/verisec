@@ -4,6 +4,26 @@
 {% block content %}
 <div class="space-y-8 sm:space-y-10">
 
+    <!-- Release & Methodology Announcement Bar -->
+    <div class="glass-panel rounded-xl px-4 py-3 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div class="flex items-center gap-2.5 text-slate-200 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold shrink-0">
+                v{{ app_version }}
+            </span>
+            <span class="truncate text-slate-300">
+                {{ latest_release.summary if latest_release else 'Pembaruan sistem audit & rujukan standar internasional tersedia.' }}
+            </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ url_for('updates.updates_and_methodology') }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-300 font-bold transition">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Info Update
+            </a>
+            <a href="{{ url_for('updates.updates_and_methodology', tab='methodology') }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-500/40 text-cyan-300 font-bold transition">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Metodologi
+            </a>
+        </div>
+    </div>
+
     <!-- Hero Section -->
     <header class="text-center space-y-4">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-fuchsia-950/50 border border-fuchsia-500/40 text-fuchsia-300 text-xs tracking-wider">
@@ -14,7 +34,7 @@
             VERI//SEC
         </h1>
         <p data-i18n="hero_subtitle" class="text-slate-400 text-xs sm:text-sm max-w-2xl mx-auto leading-relaxed">
-            Cek kesehatan keamanan website Anda dalam hitungan detik: enkripsi HTTPS, perlindungan anti-hacker (Security Headers), keamanan cookie, proteksi email DNS (SPF/DMARC), hingga skor Grade A–F yang mudah dipahami siapa saja.
+            Cek kesehatan keamanan website Anda dalam hitungan detik: enkripsi HTTPS, perlindungan anti-hacker (Security Headers), keamanan cookie, proteksi email DNS (SPF/DMARC), hingga skor Grade A–F berbasis standar OWASP, NIST, W3C, dan IETF RFC.
         </p>
     </header>
 
@@ -112,8 +132,8 @@
                 <i data-lucide="shield-alert" class="w-5 h-5"></i>
             </div>
             <div>
-                <div class="text-[11px] text-slate-400 uppercase" data-i18n="stat_shield">Keamanan Scanner</div>
-                <div class="font-cyber text-base font-bold text-fuchsia-400 mt-1.5">CSRF + ANTI-SSRF</div>
+                <div class="text-[11px] text-slate-400 uppercase" data-i18n="stat_shield">Standar Metodologi</div>
+                <div class="font-cyber text-base font-bold text-fuchsia-400 mt-1.5">OWASP + NIST</div>
             </div>
         </div>
     </section>

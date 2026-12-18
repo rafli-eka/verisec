@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Info Update v{{ app_version }} & Metodologi — VeriSec{% endblock %}
+
+{% block content %}
+<div class="space-y-7">
+
+    <!-- Header -->
+    <section class="glass-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-400 via-emerald-400 to-fuchsia-500"></div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                        VERSI AKTIF: v{{ app_version }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-xs">
+                        Rilis {{ app_release_date }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/30 text-cyan-300 text-xs">
+                        SemVer 2.0.0
+                    </span>
+                </div>
+                <h1 class="font-cyber text-2xl sm:text-3xl font-black text-white tracking-wide">
+                    INFO PEMBARUAN &amp; METODOLOGI AUDIT
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
+                    Transparansi riwayat versi aplikasi serta rujukan teknik pemindaian pasif berstandar internasional agar setiap hasil audit VeriSec dapat diverifikasi dan dipertanggungjawabkan.
+                </p>
+            </div>
+
+            <a href="{{ url_for('index') }}" class="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400 text-xs font-bold text-cyan-300 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Kembali ke Scanner
+            </a>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap gap-2.5">
+            <button type="button" id="btnTabChangelog" onclick="switchInfoTab('changelog')"
+                class="info-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                Riwayat Update &amp; Versioning ({{ changelog | length }})
+            </button>
+            <button type="button" id="btnTabMethodology" onclick="switchInfoTab('methodology')"
+                class="info-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Metodologi &amp; Standar Internasional
+            </button>
+        </div>
+    </section>
+
+    <!-- TAB 1: CHANGELOG & VERSIONING -->
+    <section id="panelChangelog" class="space-y-5">
+        <div class="glass-panel rounded-xl p-4 border-l-4 border-l-cyan-400 text-xs text-slate-300 flex items-start gap-3">
+            <i data-lucide="info" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+            <p class="leading-relaxed">
+                VeriSec menggunakan format <strong class="text-cyan-300">Semantic Versioning (MAJOR.MINOR.PATCH)</strong>:
+                <strong>MAJOR</strong> untuk perubahan arsitektur besar, <strong>MINOR</strong> untuk penambahan fitur baru yang kompatibel, dan <strong>PATCH</strong> untuk perbaikan bug atau penambalan keamanan minor.
+            </p>
+        </div>
+
+        <div class="space-y-4">
+            {% for rel in changelog %}
+            <article class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4 border-l-4
+                {% if rel.tag == 'LATEST' %}border-l-emerald-400
+                {% elif rel.tag == 'MAJOR' %}border-l-cyan-400
+                {% elif rel.tag == 'STABLE' %}border-l-fuchsia-400
+                {% else %}border-l-slate-600{% endif %}">
+
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="font-cyber text-lg sm:text-xl font-black text-white">v{{ rel.version }}</span>
+                        <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider
+                            {% if rel.tag == 'LATEST' %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/40
+                            {% elif rel.tag == 'MAJOR' %}bg-cyan-500/20 text-cyan-300 border border-cyan-500/40
+                            {% elif rel.tag == 'STABLE' %}bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40
+                            {% else %}bg-slate-800 text-slate-300 border border-slate-700{% endif %}">
+                            {{ rel.tag }}
+                        </span>
+                    </div>
+                    <span class="text-xs text-slate-400 font-mono">{{ rel.date }}</span>
+                </div>
+
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">{{ rel.summary }}</p>
+
+                <ul class="space-y-2">
+                    {% for item in rel.changes %}
+                    <li class="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0 mt-0.5
+                            {% if item.type == 'NEW' %}bg-emerald-950/80 text-emerald-300 border border-emerald-500/40
+                            {% elif item.type == 'SECURITY' %}bg-rose-950/80 text-rose-300 border border-rose-500/40
+                            {% elif item.type == 'IMPROVED' %}bg-cyan-950/80 text-cyan-300 border border-cyan-500/40
+                            {% else %}bg-amber-950/80 text-amber-300 border border-amber-500/40{% endif %}">
+                            {{ item.type }}
+                        </span>
+                        <span>{{ item.text }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- TAB 2: METODOLOGI & STANDAR INTERNASIONAL -->
+    <section id="panelMethodology" class="hidden space-y-6">
+
+        <!-- Alur 4 Tahap Passive Audit -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <h2 class="font-cyber text-sm sm:text-base text-white flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+                ALUR TEKNIK SCANNING PASIF (NON-INTRUSIF)
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {% for st in stages %}
+                <div class="p-4 rounded-xl bg-black/70 border border-slate-800 space-y-2">
+                    <div class="font-cyber text-xs font-black text-cyan-400">TAHAP {{ st.step }}</div>
+                    <h3 class="text-sm font-bold text-white">{{ st.title }}</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">{{ st.desc }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Tabel Pemetaan Standar Internasional -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="space-y-1">
+                <h2 class="font-cyber text-sm sm:text-base text-white flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+                    MATRIKS RUJUKAN STANDAR INTERNASIONAL
+                </h2>
+                <p class="text-xs text-slate-400">
+                    Seluruh 16 vektor audit VeriSec mengacu pada spesifikasi teknis resmi dari OWASP, NIST, W3C, WHATWG, dan IETF RFC.
+                </p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                            <th class="py-3 px-3">Domain Audit</th>
+                            <th class="py-3 px-3">Standar Internasional</th>
+                            <th class="py-3 px-3">Vektor Diperiksa</th>
+                            <th class="py-3 px-3">Tujuan Keamanan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for s in standards %}
+                        <tr class="hover:bg-cyan-950/15 transition">
+                            <td class="py-3.5 px-3 font-bold text-white whitespace-nowrap">{{ s.domain }}</td>
+                            <td class="py-3.5 px-3">
+                                <span class="inline-block px-2.5 py-1 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-mono">
+                                    {{ s.standard }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-3 text-cyan-300 font-mono">{{ s.vectors }}</td>
+                            <td class="py-3.5 px-3 text-slate-300 leading-relaxed">{{ s.purpose }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Rubrik Penilaian Grade A-F & Batasan Scope -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+                <h2 class="font-cyber text-sm sm:text-base text-white flex items-center gap-2">
+                    <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
+                    TRANSPARANSI SKOR &amp; GRADE (A – F)
+                </h2>
+                <div class="space-y-2.5">
+                    {% for r in rubric %}
+                    <div class="flex items-start gap-3 p-3 rounded-xl bg-black/65 border border-slate-800 text-xs">
+                        <span class="w-9 h-9 rounded-lg flex items-center justify-center font-cyber font-black text-base shrink-0
+                            {% if r.grade == 'A' %}bg-emerald-500/15 text-emerald-400 border border-emerald-400/50
+                            {% elif r.grade == 'B' %}bg-cyan-500/15 text-cyan-300 border border-cyan-400/50
+                            {% elif r.grade == 'C' %}bg-amber-500/15 text-amber-300 border border-amber-400/50
+                            {% elif r.grade == 'D' %}bg-orange-500/15 text-orange-300 border border-orange-400/50
+                            {% else %}bg-rose-500/15 text-rose-400 border border-rose-500/50{% endif %}">
+                            {{ r.grade }}
+                        </span>
+                        <div class="space-y-0.5">
+                            <div class="font-bold text-white">Skor {{ r.range }}%</div>
+                            <p class="text-slate-400 leading-relaxed">{{ r.meaning }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+                <div class="space-y-4">
+                    <h2 class="font-cyber text-sm sm:text-base text-white flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400"></i>
+                        RUANG LINGKUP &amp; BATASAN (ACCOUNTABILITY)
+                    </h2>
+                    <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                        <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1">
+                            <div class="font-bold text-emerald-300">Yang Dapat Dipertanggungjawabkan VeriSec:</div>
+                            <p>Audit konfigurasi permukaan (<em>attack surface</em>) secara pasif: kualitas enkripsi HTTPS/TLS, HTTP Security Headers, atribut cookie publik, konfigurasi DNS anti-spoofing, dan <em>information disclosure</em> dasar.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 space-y-1">
+                            <div class="font-bold text-amber-300">Yang Tidak Termasuk Dalam Audit Pasif:</div>
+                            <p>VeriSec <strong>tidak melakukan</strong> pengujian intrusif/aktif seperti SQL Injection, <em>brute-force login</em>, <em>fuzzing</em> parameter, <em>port scanning</em> agresif, maupun audit <em>source code</em> internal. Grade <strong>A</strong> menandakan konfigurasi pertahanan luar sangat baik, bukan jaminan bebas 100% dari celah logika aplikasi.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+                    Etika Penggunaan: Seluruh pemeriksaan bersifat <em>read-only</em> dan mematuhi prinsip audit pasif sesuai <strong>NIST SP 800-115</strong>.
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchInfoTab(tab) {
+        const panelChangelog = document.getElementById("panelChangelog");
+        const panelMethodology = document.getElementById("panelMethodology");
+        const btnChangelog = document.getElementById("btnTabChangelog");
+        const btnMethodology = document.getElementById("btnTabMethodology");
+
+        const isChangelog = tab === "changelog";
+        panelChangelog.classList.toggle("hidden", !isChangelog);
+        panelMethodology.classList.toggle("hidden", isChangelog);
+
+        const activeClasses = ["bg-cyan-500", "text-black", "border-cyan-400"];
+        const inactiveClasses = ["bg-slate-900/90", "text-slate-300", "border-slate-700", "hover:border-cyan-500/50"];
+
+        [btnChangelog, btnMethodology].forEach((btn) => {
+            btn.classList.remove(...activeClasses, ...inactiveClasses);
+        });
+
+        if (isChangelog) {
+            btnChangelog.classList.add(...activeClasses);
+            btnMethodology.classList.add(...inactiveClasses);
+        } else {
+            btnMethodology.classList.add(...activeClasses);
+            btnChangelog.classList.add(...inactiveClasses);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        switchInfoTab("{{ active_tab }}");
+    });
+</script>
+{% endblock %}

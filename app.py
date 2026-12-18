@@ -15,6 +15,15 @@ from db import (
     get_report_by_id, delete_report_if_owner
 )
 from scanner import run_security_audit
+from metadata import (
+    APP_VERSION,
+    APP_RELEASE_DATE,
+    CHANGELOG,
+    METHODOLOGY_STAGES,
+    INTERNATIONAL_STANDARDS,
+    GRADE_RUBRIC,
+)
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(
@@ -22,6 +31,9 @@ app = Flask(
     template_folder=os.path.join(BASE_DIR, "templates"),
     static_folder=os.path.join(BASE_DIR, "static")
 )
+
+from metadata import updates_bp
+app.register_blueprint(updates_bp)
 
 is_debug = os.environ.get("FLASK_DEBUG", "1") == "1"
 app.secret_key = os.environ.get("SECRET_KEY", "verisec_audit_secret_key_dev")
@@ -78,6 +90,14 @@ def inject_security_context():
     return {
         "csrf_token": get_csrf_token(),
         "current_owner_id": get_owner_id()
+    }
+
+@app.context_processor
+def inject_app_metadata():
+    return {
+        "app_version": APP_VERSION,
+        "app_release_date": APP_RELEASE_DATE,
+        "latest_release": CHANGELOG[0] if CHANGELOG else None,
     }
 
 
@@ -329,6 +349,22 @@ def compare_reports():
     summary = {}
     score_delta = 0
 
+
+    @app.route("/methodology")
+    def updates_and_methodology():
+        default_tab = "methodology" if request.path == "/methodology" else "changelog"
+        active_tab = request.args.get("tab", default_tab)
+        if active_tab not in ("changelog", "methodology"):
+            active_tab = "changelog"
+        return render_template(
+            "updates.html",
+            changelog=CHANGELOG,
+            stages=METHODOLOGY_STAGES,
+            standards=INTERNATIONAL_STANDARDS,
+            rubric=GRADE_RUBRIC,
+            active_tab=active_tab,
+        )
+
     if base_id and target_id:
         if base_id == target_id:
             flash("Pilih dua ID laporan yang berbeda untuk dibandingkan.", "error")
@@ -354,6 +390,12 @@ def compare_reports():
         summary=summary,
         score_delta=score_delta
     )
+
+    from metadata import updates_bp
+
+
+    if __name__ == "__main__":
+        app.run(debug=DEBUG_MODE)
 
 
 if __name__ == "__main__":

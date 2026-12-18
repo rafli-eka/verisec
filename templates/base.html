@@ -147,6 +147,11 @@
     <!-- Responsive Navbar with Mega-Menu & Language Toggle -->
     <nav class="no-print sticky top-0 z-40 border-b border-cyan-500/20 bg-black/75 backdrop-blur-xl">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+            <a href="{{ url_for('updates.updates_and_methodology') }}"
+   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60 text-xs font-bold transition">
+    <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+    <span>Update v{{ app_version }}</span>
+</a>
 
             <!-- Brand Logo -->
             <a href="{{ url_for('index') }}" class="flex items-center gap-2.5 group shrink-0">
