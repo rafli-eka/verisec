@@ -133,10 +133,8 @@ def inject_app_metadata():
 
 
 @updates_bp.route("/updates")
-@updates_bp.route("/methodology")
 def updates_and_methodology():
-    default_tab = "methodology" if request.path == "/methodology" else "changelog"
-    active_tab = request.args.get("tab", default_tab)
+    active_tab = request.args.get("tab", "changelog")
     if active_tab not in ("changelog", "methodology"):
         active_tab = "changelog"
     return render_template(
@@ -146,4 +144,16 @@ def updates_and_methodology():
         standards=INTERNATIONAL_STANDARDS,
         rubric=GRADE_RUBRIC,
         active_tab=active_tab,
+    )
+
+
+@updates_bp.route("/methodology")
+def methodology_page():
+    return render_template(
+        "updates.html",
+        changelog=CHANGELOG,
+        stages=METHODOLOGY_STAGES,
+        standards=INTERNATIONAL_STANDARDS,
+        rubric=GRADE_RUBRIC,
+        active_tab="methodology",
     )

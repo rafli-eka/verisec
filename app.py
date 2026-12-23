@@ -339,15 +339,110 @@ def remove_report(report_id):
 
 @app.route("/compare")
 def compare_reports():
-    reports = get_visible_reports(get_owner_id())
-    base_id = request.args.get("base_id", type=int)
-    target_id = request.args.get("target_id", type=int)
+    init_db()
+    owner_id = session.get("owner_id", "")
+    raw_reports = get_visible_reports(owner_id=owner_id, limit=50)
+    reports = [dict(r) for r in raw_reports]
 
-    before_report = None
-    after_report = None
-    comparison_items = []
-    summary = {}
+    def safe_int(val):
+        try:
+            return int(val)
+        except (TypeError, ValueError):
+            return None
+
+    base_id = safe_int(request.args.get("base_id"))
+    target_id = safe_int(request.args.get("target_id"))
+
+    # Pilih otomatis 2 laporan terbaru jika pengguna membuka /compare tanpa parameter
+    if len(reports) >= 2:
+        if base_id is None and target_id is None:
+            target_id = reports[0]["id"]
+            base_id = reports[1]["id"]
+        elif base_id is not None and target_id is None:
+            other = next((r["id"] for r in reports if r["id"] != base_id), None)
+            target_id = other
+        elif target_id is not None and base_id is None:
+            other = next((r["id"] for r in reports if r["id"] != target_id), None)
+            base_id = other
+
+    def load_allowed_report(rep_id):
+        if rep_id is None:
+            return None
+        rep = get_report_by_id(rep_id)
+        if not rep:
+            return None
+        if rep.get("is_private") and rep.get("owner_id") != owner_id:
+            return None
+        return rep
+
+    base_report = load_allowed_report(base_id)
+    target_report = load_allowed_report(target_id)
+
+    comparison_rows = []
     score_delta = 0
+    improved_count = 0
+    regressed_count = 0
+    unchanged_count = 0
+
+    if base_report and target_report:
+        score_delta = int(target_report.get("score", 0)) - int(base_report.get("score", 0))
+        status_rank = {"FAIL": 0, "WARN": 1, "INFO": 2, "PASS": 3}
+
+        base_map = {
+            f.get("check", f"Check {i}"): f
+            for i, f in enumerate(base_report.get("findings") or [])
+        }
+        target_map = {
+            f.get("check", f"Check {i}"): f
+            for i, f in enumerate(target_report.get("findings") or [])
+        }
+
+        all_checks = list(dict.fromkeys(list(base_map.keys()) + list(target_map.keys())))
+        for check_name in all_checks:
+            b_item = base_map.get(check_name) or {}
+            t_item = target_map.get(check_name) or {}
+            b_status = b_item.get("status", "N/A")
+            t_status = t_item.get("status", "N/A")
+
+            b_rank = status_rank.get(b_status, -1)
+            t_rank = status_rank.get(t_status, -1)
+
+            if b_status == t_status:
+                change = "SAME"
+                unchanged_count += 1
+            elif t_rank > b_rank:
+                change = "IMPROVED"
+                improved_count += 1
+            elif t_rank < b_rank:
+                change = "REGRESSED"
+                regressed_count += 1
+            else:
+                change = "CHANGED"
+                unchanged_count += 1
+
+            comparison_rows.append({
+                "check": check_name,
+                "before_status": b_status,
+                "after_status": t_status,
+                "before_value": b_item.get("value", "-"),
+                "after_value": t_item.get("value", "-"),
+                "change": change,
+            })
+
+    return render_template(
+        "compare.html",
+        reports=reports,
+        base_id=base_id,
+        target_id=target_id,
+        base_report=base_report,
+        target_report=target_report,
+        comparison_rows=comparison_rows,
+        score_delta=score_delta,
+        improved_count=improved_count,
+        regressed_count=regressed_count,
+        unchanged_count=unchanged_count,
+    )
+
 
 
     @app.route("/methodology")
