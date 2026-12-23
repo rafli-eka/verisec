@@ -44,6 +44,7 @@
 
         <form id="scanForm" action="{{ url_for('scan') }}" method="POST" class="space-y-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="is_private" value="on">
             <!-- Honeypot anti-bot -->
             <input type="text" name="website_confirm" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
 
@@ -81,16 +82,16 @@
                 <button type="button" onclick="setTarget('http://127.0.0.1:5000')" class="px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-rose-950 border border-slate-700 hover:border-rose-500/50 text-rose-300 transition cursor-pointer">127.0.0.1 (Test Anti-SSRF)</button>
             </div>
 
-            <!-- Opsi Privasi & Pernyataan Etis -->
+            <!-- Pernyataan Etis & Jaminan Privasi -->
             <div class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox" name="consent_agree" required checked class="accent-emerald-400 w-4 h-4 rounded">
                     <span>Saya memahami ini adalah audit pasif legal pada situs milik sendiri / publik.</span>
                 </label>
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-cyan-300">
-                    <input type="checkbox" name="is_private" class="accent-cyan-400 w-4 h-4 rounded">
-                    <span>Private Scan (hanya terlihat di browser ini)</span>
-                </label>
+                <span class="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span>Mode Privat Aktif (Riwayat tidak ditampilkan ke publik)</span>
+                </span>
             </div>
         </form>
 
@@ -111,11 +112,11 @@
     <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="glass-panel rounded-xl p-5 border-l-4 border-l-cyan-400 flex items-start gap-3.5">
             <div class="p-2.5 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
-                <i data-lucide="database" class="w-5 h-5"></i>
+                <i data-lucide="lock" class="w-5 h-5"></i>
             </div>
             <div>
-                <div class="text-[11px] text-slate-400 uppercase" data-i18n="stat_logs">Total Audit Tersimpan</div>
-                <div class="font-cyber text-2xl font-bold text-white mt-0.5">{{ reports|length }} <span class="text-xs font-mono text-cyan-400 font-normal">SITES</span></div>
+                <div class="text-[11px] text-slate-400 uppercase">Privasi Sesi</div>
+                <div class="font-cyber text-base font-bold text-cyan-400 mt-1.5">100% PRIVATE</div>
             </div>
         </div>
         <div class="glass-panel rounded-xl p-5 border-l-4 border-l-emerald-400 flex items-start gap-3.5">
@@ -136,158 +137,6 @@
                 <div class="font-cyber text-base font-bold text-fuchsia-400 mt-1.5">OWASP + NIST</div>
             </div>
         </div>
-    </section>
-
-    <!-- Audit History Section -->
-    <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
-            <div class="flex items-center gap-2.5">
-                <i data-lucide="history" class="w-5 h-5 text-cyan-400"></i>
-                <h2 class="font-cyber text-sm sm:text-base tracking-wider text-white" data-i18n="history_title">RIWAYAT PEMERIKSAAN TERBARU</h2>
-            </div>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <!-- Search Input -->
-                <div class="relative">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="historySearch" data-i18n-placeholder="search_placeholder" placeholder="Cari alamat website..."
-                           class="w-full sm:w-52 pl-9 pr-3 py-2 rounded-lg bg-black/80 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-                </div>
-                <!-- Grade Filter -->
-                <select id="gradeFilter" class="px-3 py-2 rounded-lg bg-black/80 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
-                    <option value="ALL" data-i18n="filter_all_grades">Semua Grade</option>
-                    <option value="A">Grade A</option>
-                    <option value="B">Grade B</option>
-                    <option value="C">Grade C</option>
-                    <option value="D">Grade D</option>
-                    <option value="F">Grade F</option>
-                </select>
-                <a href="{{ url_for('compare_reports') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border border-fuchsia-500/40 text-fuchsia-300 text-xs font-bold transition">
-                    <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
-                    <span data-i18n="nav_compare">Bandingkan</span>
-                </a>
-            </div>
-        </div>
-
-        {% if reports %}
-        <!-- Desktop Table View -->
-        <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                    <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
-                        <th class="py-3 px-3">ID</th>
-                        <th class="py-3 px-3">Target</th>
-                        <th class="py-3 px-3">HTTP</th>
-                        <th class="py-3 px-3">Score</th>
-                        <th class="py-3 px-3">Grade</th>
-                        <th class="py-3 px-3">Timestamp</th>
-                        <th class="py-3 px-3 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/50">
-                    {% for r in reports %}
-                    <tr class="history-item hover:bg-cyan-950/20 transition" data-url="{{ r['target_url']|lower }}" data-grade="{{ r['grade'] }}">
-                        <td class="py-3.5 px-3 text-slate-500 font-bold">#{{ r['id'] }}</td>
-                        <td class="py-3.5 px-3 font-semibold text-cyan-300 max-w-xs truncate">
-                            <a href="{{ url_for('view_report', report_id=r['id']) }}" class="hover:underline">{{ r['target_url'] }}</a>
-                            {% if r['is_private'] %}
-                            <span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-[10px] text-cyan-300">PRIVATE</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <span class="px-2 py-0.5 rounded text-xs bg-slate-900 text-emerald-400 border border-emerald-500/30">{{ r['status_code'] }}</span>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-20 h-2 bg-slate-800 rounded-full overflow-hidden">
-                                    <div class="h-full rounded-full {% if r['score'] >= 85 %}bg-emerald-400{% elif r['score'] >= 55 %}bg-amber-400{% else %}bg-rose-500{% endif %}" style="width: {{ r['score'] }}%"></div>
-                                </div>
-                                <span class="text-xs font-bold">{{ r['score'] }}%</span>
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-3">
-                            <span class="px-2.5 py-1 rounded-md font-cyber font-bold text-xs
-                                {% if r['grade'] == 'A' %}bg-emerald-500/15 text-emerald-400 border border-emerald-400/50
-                                {% elif r['grade'] in ['B', 'C'] %}bg-amber-500/15 text-amber-400 border border-amber-400/50
-                                {% else %}bg-rose-500/15 text-rose-400 border border-rose-500/50{% endif %}">
-                                {{ r['grade'] }}
-                            </span>
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-500 text-xs">{{ r['scanned_at'] }}</td>
-                        <td class="py-3.5 px-3 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="{{ url_for('view_report', report_id=r['id']) }}" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-400 text-cyan-300 hover:text-black border border-cyan-500/30 text-xs font-bold transition">
-                                    Detail
-                                </a>
-                                <a href="{{ url_for('export_report', report_id=r['id']) }}" class="p-1.5 rounded-lg bg-fuchsia-500/10 hover:bg-fuchsia-500/30 text-fuchsia-300 border border-fuchsia-500/30 transition" title="Export JSON">
-                                    <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
-                                </a>
-                                {% if r['owner_id'] == current_owner_id %}
-                                <form action="{{ url_for('remove_report', report_id=r['id']) }}" method="POST" onsubmit="return confirm('Hapus laporan #{{ r['id'] }}?');" class="inline">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <button type="submit" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 transition cursor-pointer" title="Hapus">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </form>
-                                {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Mobile Card View -->
-        <div class="md:hidden space-y-3">
-            {% for r in reports %}
-            <div class="history-item p-4 rounded-xl bg-black/75 border border-slate-800 space-y-3" data-url="{{ r['target_url']|lower }}" data-grade="{{ r['grade'] }}">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <span class="text-[10px] text-slate-500">
-                            #{{ r['id'] }} &bull; {{ r['scanned_at'] }}
-                            {% if r['is_private'] %}
-                            <span class="ml-1 px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300">PRIVATE</span>
-                            {% endif %}
-                        </span>
-                        <a href="{{ url_for('view_report', report_id=r['id']) }}" class="block text-sm font-bold text-cyan-300 truncate">{{ r['target_url'] }}</a>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg font-cyber font-bold text-xs shrink-0
-                        {% if r['grade'] == 'A' %}bg-emerald-500/15 text-emerald-400 border border-emerald-400/50
-                        {% elif r['grade'] in ['B', 'C'] %}bg-amber-500/15 text-amber-400 border border-amber-400/50
-                        {% else %}bg-rose-500/15 text-rose-400 border border-rose-500/50{% endif %}">
-                        {{ r['grade'] }} ({{ r['score'] }}%)
-                    </span>
-                </div>
-                <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
-                    <a href="{{ url_for('view_report', report_id=r['id']) }}" class="flex-1 text-center py-2.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-xs font-bold">
-                        Buka Detail
-                    </a>
-                    <a href="{{ url_for('export_report', report_id=r['id']) }}" class="px-3.5 py-2.5 rounded-lg bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30 text-xs font-bold">
-                        JSON
-                    </a>
-                    {% if r['owner_id'] == current_owner_id %}
-                    <form action="{{ url_for('remove_report', report_id=r['id']) }}" method="POST" onsubmit="return confirm('Hapus laporan #{{ r['id'] }}?');" class="inline">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit" class="px-3.5 py-2.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </form>
-                    {% endif %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        <div id="emptySearchMsg" class="hidden py-8 text-center text-xs text-slate-400">
-            Tidak ada riwayat audit yang cocok dengan kata kunci atau grade tersebut.
-        </div>
-        {% else %}
-        <div class="text-center py-12 space-y-2 text-slate-400">
-            <i data-lucide="radar" class="w-10 h-10 mx-auto text-slate-600"></i>
-            <p class="text-sm">Belum ada riwayat audit. Masukkan alamat website di atas untuk mulai memeriksa.</p>
-        </div>
-        {% endif %}
     </section>
 
 </div>
@@ -318,7 +167,7 @@
             `[+] Inspecting SSL/TLS certificate & HTTP->HTTPS redirect...`,
             `[+] Auditing quality of 6 HTTP Security Headers & Cookies...`,
             `[+] Checking DNS Email Security (SPF, DMARC, CAA)...`,
-            `[+] Scanning robots.txt, security.txt & saving report...`
+            `[+] Scanning robots.txt, security.txt & preparing private report...`
         ];
 
         logs.innerHTML = "";
@@ -331,31 +180,5 @@
             }, i * 240);
         });
     });
-
-    const searchInput = document.getElementById("historySearch");
-    const gradeSelect = document.getElementById("gradeFilter");
-    const emptySearchMsg = document.getElementById("emptySearchMsg");
-
-    function filterHistory() {
-        const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-        const grade = gradeSelect ? gradeSelect.value : "ALL";
-        const items = document.querySelectorAll(".history-item");
-        let visibleCount = 0;
-
-        items.forEach((el) => {
-            const matchUrl = el.dataset.url.includes(q);
-            const matchGrade = grade === "ALL" || el.dataset.grade === grade;
-            const show = matchUrl && matchGrade;
-            el.classList.toggle("hidden", !show);
-            if (show) visibleCount++;
-        });
-
-        if (emptySearchMsg) {
-            emptySearchMsg.classList.toggle("hidden", visibleCount > 0);
-        }
-    }
-
-    if (searchInput) searchInput.addEventListener("input", filterHistory);
-    if (gradeSelect) gradeSelect.addEventListener("change", filterHistory);
 </script>
 {% endblock %}
